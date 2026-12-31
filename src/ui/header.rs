@@ -12,15 +12,36 @@ pub fn show_header(
 ) {
     let colors = view.colors;
     let top = rect.top();
-    let left = rect.left();
-    let right = rect.right();
 
     let dates = view.viewed_dates();
     let range = dates::format_week_range(dates[0]);
+    let prev_w = text_width(ui, "<");
+    let range_w = text_width(ui, &range);
+    let next_w = text_width(ui, ">");
+    let today_w = text_width(ui, "Today");
+    let cal_label = "Calendar";
+    let cal_w = text_width(ui, cal_label);
+    let settings_label = "Settings";
+    let settings_w = text_width(ui, settings_label);
+
+    let gap = 12.0;
+    let group_gap = 24.0;
+    let total_w = prev_w
+        + gap
+        + range_w
+        + gap
+        + next_w
+        + group_gap
+        + today_w
+        + group_gap
+        + cal_w
+        + group_gap
+        + settings_w;
+    let mut x = rect.center().x - total_w / 2.0;
 
     let prev = label_button(
         ui,
-        egui::pos2(left, top),
+        egui::pos2(x, top),
         "hdr_prev",
         "<",
         colors.text,
@@ -29,16 +50,14 @@ pub fn show_header(
     if prev.clicked() {
         events.push(UiEvent::ShiftWeek(-1));
     }
-    let prev_w = text_width(ui, "<");
+    x += prev_w + gap;
 
-    let range_x = left + prev_w + 12.0;
-    paint_text(ui.painter(), egui::pos2(range_x, top), &range, colors.text);
-    let range_w = text_width(ui, &range);
+    paint_text(ui.painter(), egui::pos2(x, top), &range, colors.text);
+    x += range_w + gap;
 
-    let next_x = range_x + range_w + 12.0;
     let next = label_button(
         ui,
-        egui::pos2(next_x, top),
+        egui::pos2(x, top),
         "hdr_next",
         ">",
         colors.text,
@@ -47,12 +66,11 @@ pub fn show_header(
     if next.clicked() {
         events.push(UiEvent::ShiftWeek(1));
     }
-    let next_w = text_width(ui, ">");
+    x += next_w + group_gap;
 
-    let today_x = next_x + next_w + 24.0;
     let today = label_button(
         ui,
-        egui::pos2(today_x, top),
+        egui::pos2(x, top),
         "hdr_today",
         "Today",
         colors.text,
@@ -61,13 +79,25 @@ pub fn show_header(
     if today.clicked() {
         events.push(UiEvent::Today);
     }
+    x += today_w + group_gap;
 
-    let settings_label = "Settings";
-    let settings_w = text_width(ui, settings_label);
-    let settings_x = right - settings_w;
+    let cal = label_button(
+        ui,
+        egui::pos2(x, top),
+        "hdr_calendar",
+        cal_label,
+        colors.text,
+        colors.selected,
+    );
+    state.calendar_anchor = Some(cal.rect);
+    if cal.clicked() {
+        events.push(UiEvent::OpenCalendar);
+    }
+    x += cal_w + group_gap;
+
     let settings = label_button(
         ui,
-        egui::pos2(settings_x, top),
+        egui::pos2(x, top),
         "hdr_settings",
         settings_label,
         colors.text,
@@ -81,22 +111,6 @@ pub fn show_header(
         } else {
             egui::Popup::open_id(ui.ctx(), id);
         }
-    }
-
-    let cal_label = "Calendar";
-    let cal_w = text_width(ui, cal_label);
-    let cal_x = settings_x - 24.0 - cal_w;
-    let cal = label_button(
-        ui,
-        egui::pos2(cal_x, top),
-        "hdr_calendar",
-        cal_label,
-        colors.text,
-        colors.selected,
-    );
-    state.calendar_anchor = Some(cal.rect);
-    if cal.clicked() {
-        events.push(UiEvent::OpenCalendar);
     }
 
     let _ = state;
