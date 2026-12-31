@@ -23,7 +23,7 @@ The app is one screen: a 4×2 grid of equal cells under a compact header.
 | Bottom | Day 5 | Day 6 | Day 7 | Inbox |
 
 - **Weeks** start on the day set in Settings: any of the seven, Monday by default. Day 1 is that weekday.
-- **Header:** `<`, week range, `>`, `Today`, calendar button, Settings button. The range shows both years when a week crosses one (28 Dec 2026 – 3 Jan 2027).
+- **Header:** `<`, week range, `>`, `Today`, calendar button, Settings button, centered as one group. The range shows both years when a week crosses one (28 Dec 2026 – 3 Jan 2027).
 - **Day cells** show weekday and date. Today’s cell header is in the today color.
 - **Inbox** shows every task with no date, whatever week is on screen.
 - **Overflow:** each cell’s task list scrolls on its own, under a fixed cell header and above a fixed add row. Long titles wrap.
@@ -38,11 +38,12 @@ The app is one screen: a 4×2 grid of equal cells under a compact header.
 ### Input bar
 
 - A full-width text field under the header, above the rollover banner.
-- Enter adds the task to the default target, clears the field and keeps focus. Blank input does nothing.
-- The default target is set in Settings: **Inbox** (default) or **Today**. Ctrl/Cmd+Enter adds to the other one.
-- The placeholder names the target, for example “Add to Inbox”.
+- Enter adds the task to the target, clears the field and keeps focus. Blank input does nothing.
+- The default target is set in Settings: **Inbox** (default) or **Today**. Ctrl/Cmd+Enter adds to the other configured target.
+- If a day cell (or a task on a day) is selected, the target becomes that day instead.
+- The placeholder names the target, for example “Add to Inbox” or “Add to Wed 30 Dec”.
 - Today means the real date, even when another week is on screen. A short notice then says where the task went.
-- Ctrl/Cmd+N focuses the field. Esc clears it, and a second Esc leaves it.
+- Ctrl/Cmd+N focuses the field. Esc clears it, and a second Esc leaves it; leaving the empty field also deselects a selected cell.
 
 ### Settings
 
@@ -56,6 +57,8 @@ The Settings button opens a popover. Changes apply at once.
 | Data folder | Any folder | App data folder |
 | Back up every | 1 hour, 6 hours, 1 day, 7 days | 1 day |
 | Backups to keep | 1 to 100 | 7 |
+| Grid horizontal margin | 0 to 80 px, 4 px steps | 12 px |
+| Grid vertical margin | 0 to 80 px, 4 px steps | 24 px |
 
 ### Calendar popup
 
@@ -94,7 +97,7 @@ struct Task {
 | Create | Add row at the bottom of each cell. Enter saves and keeps the input open. Esc cancels. Blank titles are discarded. |
 | Edit title | Click the text. Enter or focus loss saves, Esc cancels. A blank result keeps the old title. |
 | Edit note | A \* after the title marks a note. Clicking it, or pressing N, opens an editor under the title. Enter adds a line. Ctrl/Cmd+Enter or focus loss saves, Esc cancels. |
-| Complete | A text checkbox, \[ \] or \[x\]. A completed task turns the muted color and sinks. |
+| Complete | A text checkbox, \[ \] or \[x\]. Click the checkbox or press Space; a completed task turns the muted color and sinks. |
 | Delete | `×` shown on hover. Immediate, no prompt, undoable. |
 | Drag | Reorders within a cell or moves to another visible cell. Dropping on Inbox clears the date. A drop outside a cell cancels. |
 
@@ -121,7 +124,7 @@ All tasks live in one JSON file, written atomically after every committed change
 - **Unreadable file at launch:** leave it in place and offer **Retry** or **Start fresh**. Only Start fresh renames it to `data.corrupt-<timestamp>.json`.
 - **Newer `version`:** show an error and never write to the file.
 - **Failed save:** keep changes in memory, show a banner, retry on the next change and on exit.
-- **Settings:** window geometry, theme, week start, input target, data folder path, backup settings and banner dismissal date use eframe persistence, local to each computer.
+- **Settings:** window geometry, theme, week start, input target, data folder path, grid margins, backup settings and banner dismissal date use eframe persistence, local to each computer.
 
 ### Data folder
 
@@ -192,10 +195,10 @@ The app is plain monospace text, and visual states are shown only by changing fo
 
 - **Font:** egui’s built-in monospace, one size (14) and one weight everywhere. Nothing is bundled.
 - **Shapes:** straight 1 px dividers only. No rounded corners, shadows, fills, rings or animations.
-- **Controls:** plain text. Delete is `x`, and text fields are a `>` prompt with a cursor.
+- **Controls:** plain text. Delete is `×`, and text fields are a `>` prompt with a cursor.
 - **Drag:** a `----` line in the selected color marks the drop position.
 - **Color priority:** selected, then today, then the others. A selected empty cell colors its header.
-- **Spacing (logical px):** window padding 12, cell padding 8.
+- **Spacing (logical px):** window padding 12, grid horizontal/vertical margins configurable (defaults 12/24), cell padding 8.
 - **App icon:** a 4×2 grid in the today color, from a 1024 × 1024 PNG.
 
 ### Custom themes
@@ -236,8 +239,9 @@ Every task action works without a mouse. One task or one empty cell can be selec
 | M | Move to date |
 
 - Left / Right always change week and clear the selection.
+- Ctrl/Cmd+N focuses the input bar; if a day is selected, the input bar targets that day.
 - In the calendar popup, arrows move by day or week, Page Up / Down change month and Enter picks.
-- Esc does one thing per press, in this order: close a popup or menu, cancel a drag, leave a text field, clear the selection. In a non-empty input bar, the first press only clears it.
+- Esc does one thing per press, in this order: close a popup or menu, cancel a drag, handle the focused text field, clear the selection. In a non-empty input bar or add field, the first press only clears it. Leaving an empty input bar or add field also deselects the matching selected cell.
 
 ## Edge cases
 
