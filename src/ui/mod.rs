@@ -320,6 +320,9 @@ pub fn handle_keys(ctx: &Context, state: &mut UiState, view: &View, events: &mut
                 state.input_buffer.clear();
             } else {
                 ctx.memory_mut(|m| m.surrender_focus(input_bar_id()));
+                if matches!(state.selection, Some(Selection::Cell(_))) {
+                    state.selection = None;
+                }
             }
             ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
             return;
@@ -343,6 +346,9 @@ pub fn handle_keys(ctx: &Context, state: &mut UiState, view: &View, events: &mut
                         buf.clear();
                     } else {
                         ctx.memory_mut(|m| m.surrender_focus(id));
+                        if state.selection == Some(Selection::Cell(cell)) {
+                            state.selection = None;
+                        }
                     }
                 } else {
                     ctx.memory_mut(|m| m.surrender_focus(id));

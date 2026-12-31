@@ -1,8 +1,11 @@
 use eframe::egui::{self, Align, Frame, Key, Layout, Margin, RichText, TextEdit, UiBuilder};
 
+use crate::dates;
 use crate::model::sanitize_title_input;
 use crate::settings::InputTarget;
-use crate::ui::{UiEvent, UiState, View, font, input_bar_id, paint_text, text_width};
+use crate::ui::{
+    CellId, Selection, UiEvent, UiState, View, font, input_bar_id, paint_text, text_width,
+};
 
 pub fn show_input_bar(
     ui: &mut egui::Ui,
@@ -14,9 +17,23 @@ pub fn show_input_bar(
     let colors = view.colors;
     let id = input_bar_id();
     let focused = ui.memory(|m| m.has_focus(id));
-    let target_label = match view.settings.input_target {
-        InputTarget::Inbox => "Add to Inbox",
-        InputTarget::Today => "Add to Today",
+    let selected_day = match state.selection {
+        Some(Selection::Cell(CellId::Date(date))) => Some(date),
+        Some(Selection::Task(task_id)) => {
+            view.store.find(task_id).and_then(|task| task.assigned_date)
+        }
+        _ => None,
+    };
+    let default_cell = selected_day
+        .map(CellId::Date)
+        .unwrap_or_else(|| view.default_add_cell());
+    let target_label = if let Some(date) = selected_day {
+        format!("Add to {}", dates::format_day_short(date))
+    } else {
+        match view.settings.input_target {
+            InputTarget::Inbox => "Add to Inbox".to_owned(),
+            InputTarget::Today => "Add to Today".to_owned(),
+        }
     };
     let prompt = "> ";
     let prompt_w = text_width(ui, prompt);
@@ -70,7 +87,7 @@ pub fn show_input_bar(
                     let cell = if command {
                         view.other_add_cell()
                     } else {
-                        view.default_add_cell()
+                        default_cell
                     };
                     events.push(UiEvent::AddQuick {
                         title: normalized,
