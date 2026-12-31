@@ -220,6 +220,8 @@ pub enum UiEvent {
     SetTheme(crate::settings::ThemeChoice),
     SetBackupInterval(crate::settings::BackupInterval),
     SetBackupsKeep(usize),
+    SetGridMarginHorizontal(u32),
+    SetGridMarginVertical(u32),
     PickDataFolder,
     OpenCalendar,
     OpenMoveToDate(Uuid),
@@ -344,6 +346,9 @@ pub fn handle_keys(ctx: &Context, state: &mut UiState, view: &View, events: &mut
                     }
                 } else {
                     ctx.memory_mut(|m| m.surrender_focus(id));
+                    if state.selection == Some(Selection::Cell(cell)) {
+                        state.selection = None;
+                    }
                 }
                 ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
                 return;
@@ -643,9 +648,20 @@ pub fn run_ui(ui: &mut Ui, state: &mut UiState, view: &View, events: &mut Vec<Ui
     );
     let banner_h = banner::show_banners(ui, banner_area, state, view, events);
     y += banner_h;
-    let grid_rect = Rect::from_min_max(
+    let grid_area = Rect::from_min_max(
         egui::pos2(content.left(), y),
         egui::pos2(content.right(), content.bottom()),
+    );
+    let margin_h = view.settings.grid_margin_horizontal as f32;
+    let margin_v = view.settings.grid_margin_vertical as f32;
+    let grid_left = grid_area.left() + margin_h;
+    let grid_top = grid_area.top() + margin_v;
+    let grid_rect = Rect::from_min_max(
+        egui::pos2(grid_left, grid_top),
+        egui::pos2(
+            (grid_area.right() - margin_h).max(grid_left),
+            (grid_area.bottom() - margin_v).max(grid_top),
+        ),
     );
     grid::show_grid(ui, grid_rect, state, view, events);
     calendar::show_calendar(ui, state, view, events);

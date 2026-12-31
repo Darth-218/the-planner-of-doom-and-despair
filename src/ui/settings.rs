@@ -4,7 +4,9 @@ use eframe::egui::{
 };
 
 use crate::dates;
-use crate::settings::{BackupInterval, InputTarget, ThemeChoice};
+use crate::settings::{
+    BackupInterval, GRID_MARGIN_STEP, InputTarget, MAX_GRID_MARGIN, ThemeChoice,
+};
 use crate::ui::theme::list_theme_files;
 use crate::ui::{UiEvent, UiState, View, flat_button, font};
 
@@ -163,5 +165,35 @@ pub fn show_settings(
                 ));
             }
         });
+
+        let mut margin_row =
+            |ui: &mut egui::Ui, label_text: &str, value: u32, set: fn(u32) -> UiEvent| {
+                ui.horizontal(|ui| {
+                    label(ui, label_text);
+                    if choice(ui, "-", false, colors) {
+                        events.push(set(value.saturating_sub(GRID_MARGIN_STEP)));
+                    }
+                    ui.label(
+                        RichText::new(format!("{value} px"))
+                            .font(font())
+                            .color(colors.text),
+                    );
+                    if choice(ui, "+", false, colors) {
+                        events.push(set((value + GRID_MARGIN_STEP).min(MAX_GRID_MARGIN)));
+                    }
+                });
+            };
+        margin_row(
+            ui,
+            "Grid horizontal margin",
+            view.settings.grid_margin_horizontal,
+            UiEvent::SetGridMarginHorizontal,
+        );
+        margin_row(
+            ui,
+            "Grid vertical margin",
+            view.settings.grid_margin_vertical,
+            UiEvent::SetGridMarginVertical,
+        );
     });
 }

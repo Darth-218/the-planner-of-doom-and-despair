@@ -9,7 +9,7 @@ use tracing::{error, info, warn};
 use crate::action::{self, Action};
 use crate::dates;
 use crate::model::{Store, Task, normalize_title};
-use crate::settings::{InputTarget, Settings};
+use crate::settings::{InputTarget, MAX_GRID_MARGIN, MIN_GRID_MARGIN, Settings};
 use crate::storage::{self, AppDirs, LoadError, Loaded};
 use crate::ui::theme::{self, ThemeColors};
 use crate::ui::{
@@ -439,6 +439,14 @@ impl PlannerApp {
                 }
                 UiEvent::SetBackupsKeep(keep) => {
                     self.settings.backups_to_keep = keep.clamp(1, 100) as u32;
+                }
+                UiEvent::SetGridMarginHorizontal(margin) => {
+                    self.settings.grid_margin_horizontal =
+                        margin.clamp(MIN_GRID_MARGIN, MAX_GRID_MARGIN);
+                }
+                UiEvent::SetGridMarginVertical(margin) => {
+                    self.settings.grid_margin_vertical =
+                        margin.clamp(MIN_GRID_MARGIN, MAX_GRID_MARGIN);
                 }
                 UiEvent::OpenCalendar => {
                     if Popup::is_id_open(ctx, ui::calendar_popup_id()) {

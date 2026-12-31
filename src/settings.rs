@@ -2,6 +2,10 @@ use chrono::{NaiveDate, Weekday};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+pub const MIN_GRID_MARGIN: u32 = 0;
+pub const MAX_GRID_MARGIN: u32 = 80;
+pub const GRID_MARGIN_STEP: u32 = 4;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InputTarget {
@@ -94,6 +98,8 @@ pub struct Settings {
     pub data_folder: Option<PathBuf>,
     pub backup_interval: BackupInterval,
     pub backups_to_keep: u32,
+    pub grid_margin_horizontal: u32,
+    pub grid_margin_vertical: u32,
     pub rollover_dismissed: Option<NaiveDate>,
     #[serde(default)]
     pub initialized: bool,
@@ -108,6 +114,8 @@ impl Default for Settings {
             data_folder: None,
             backup_interval: BackupInterval::OneDay,
             backups_to_keep: 7,
+            grid_margin_horizontal: 12,
+            grid_margin_vertical: 24,
             rollover_dismissed: None,
             initialized: false,
         }
@@ -117,6 +125,12 @@ impl Default for Settings {
 impl Settings {
     pub fn sanitize(&mut self) {
         self.backups_to_keep = self.backups_to_keep.clamp(1, 100);
+        self.grid_margin_horizontal = self
+            .grid_margin_horizontal
+            .clamp(MIN_GRID_MARGIN, MAX_GRID_MARGIN);
+        self.grid_margin_vertical = self
+            .grid_margin_vertical
+            .clamp(MIN_GRID_MARGIN, MAX_GRID_MARGIN);
     }
 
     pub fn load(storage: Option<&dyn eframe::Storage>) -> Self {
@@ -156,6 +170,8 @@ mod tests {
         assert_eq!(settings.theme, ThemeChoice::Default);
         assert_eq!(settings.backup_interval, BackupInterval::OneDay);
         assert_eq!(settings.backups_to_keep, 7);
+        assert_eq!(settings.grid_margin_horizontal, 12);
+        assert_eq!(settings.grid_margin_vertical, 24);
         assert_eq!(settings.rollover_dismissed, None);
     }
 
@@ -170,6 +186,11 @@ mod tests {
         settings.backups_to_keep = 0;
         settings.sanitize();
         assert_eq!(settings.backups_to_keep, 1);
+        settings.grid_margin_horizontal = 500;
+        settings.grid_margin_vertical = 500;
+        settings.sanitize();
+        assert_eq!(settings.grid_margin_horizontal, MAX_GRID_MARGIN);
+        assert_eq!(settings.grid_margin_vertical, MAX_GRID_MARGIN);
     }
 
     #[test]
@@ -181,6 +202,8 @@ mod tests {
             data_folder: Some(PathBuf::from("/tmp/planner")),
             backup_interval: BackupInterval::SixHours,
             backups_to_keep: 12,
+            grid_margin_horizontal: 20,
+            grid_margin_vertical: 32,
             rollover_dismissed: Some(NaiveDate::from_ymd_opt(2026, 12, 30).unwrap()),
             initialized: true,
         };
