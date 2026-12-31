@@ -460,9 +460,7 @@ pub fn show_cell(
             continue;
         }
 
-        let mut star_rect = Rect::NOTHING;
-        let has_note = !task.note.is_empty();
-        if has_note
+        let star = if !task.note.is_empty()
             && let Some(galley) = &item.title_galley
             && let Some(last) = galley.rows.last()
         {
@@ -471,53 +469,13 @@ pub fn show_cell(
                 title_pos.x + last_rect.right() + 2.0,
                 title_pos.y + last_rect.top(),
             );
-            star_rect =
+            let rect =
                 Rect::from_min_size(star_pos, egui::vec2(char_w, lh)).intersect(visible_rect);
-            if star_rect.width() > 0.0 {
-                let resp = ui.interact(
-                    star_rect,
-                    Id::unique(("task_star", task.id)),
-                    Sense::click(),
-                );
-                let star_hovered = resp.hovered();
-                let star_color = if selected || star_hovered {
-                    colors.selected
-                } else {
-                    colors.muted
-                };
-                painter.galley_with_override_text_color(
-                    star_pos,
-                    ui.painter()
-                        .layout_no_wrap("*".to_owned(), font(), star_color),
-                    star_color,
-                );
-                if resp.clicked() {
-                    deactivate_editor(ui.ctx(), state, view.store, events);
-                    state.selection = Some(Selection::Task(task.id));
-                    state.editor = Some(Editor {
-                        task_id: task.id,
-                        kind: EditorKind::Note,
-                        buffer: task.note.clone(),
-                    });
-                    state.pending_focus = Some(editor_id(task.id));
-                    state.pending_editor_scroll = true;
-                    continue;
-                }
-            }
-        }
-
-        if checkbox_rect.width() > 0.0 {
-            let checkbox_resp = ui.interact(
-                checkbox_rect,
-                Id::unique(("task_check", task.id)),
-                Sense::click(),
-            );
-            if checkbox_resp.clicked() {
-                deactivate_editor(ui.ctx(), state, view.store, events);
-                events.push(UiEvent::ToggleCompleted(task.id));
-                continue;
-            }
-        }
+            (rect.width() > 0.0).then_some((star_pos, rect))
+        } else {
+            None
+        };
+        let star_rect = star.map(|(_, rect)| rect).unwrap_or(Rect::NOTHING);
 
         let row_resp = ui.interact(
             visible_rect,
@@ -536,6 +494,51 @@ pub fn show_cell(
         let over_delete = pointer_pos
             .map(|p| delete_rect.contains(p) && visible_rect.contains(p))
             .unwrap_or(false);
+
+        if let Some((star_pos, star_rect)) = star {
+            let resp = ui.interact(
+                star_rect,
+                Id::unique(("task_star", task.id)),
+                Sense::click(),
+            );
+            let star_hovered = resp.hovered();
+            let star_color = if selected || star_hovered {
+                colors.selected
+            } else {
+                colors.muted
+            };
+            painter.galley_with_override_text_color(
+                star_pos,
+                ui.painter()
+                    .layout_no_wrap("*".to_owned(), font(), star_color),
+                star_color,
+            );
+            if resp.clicked() {
+                deactivate_editor(ui.ctx(), state, view.store, events);
+                state.selection = Some(Selection::Task(task.id));
+                state.editor = Some(Editor {
+                    task_id: task.id,
+                    kind: EditorKind::Note,
+                    buffer: task.note.clone(),
+                });
+                state.pending_focus = Some(editor_id(task.id));
+                state.pending_editor_scroll = true;
+                continue;
+            }
+        }
+
+        if checkbox_rect.width() > 0.0 {
+            let checkbox_resp = ui.interact(
+                checkbox_rect,
+                Id::unique(("task_check", task.id)),
+                Sense::click(),
+            );
+            if checkbox_resp.clicked() {
+                deactivate_editor(ui.ctx(), state, view.store, events);
+                events.push(UiEvent::ToggleCompleted(task.id));
+                continue;
+            }
+        }
         let mut delete_clicked = false;
         if row_resp.hovered() || over_delete {
             let delete_resp = ui.interact(
