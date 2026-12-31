@@ -196,18 +196,14 @@ pub fn show_cell(
         let editing_note =
             matches!(editor_here.as_ref(), Some((id, EditorKind::Note)) if *id == task.id);
 
-        let title_h;
-        let title_galley;
-        if editing_title {
-            title_h = lh;
-            title_galley = None;
+        let (title_h, title_galley) = if editing_title {
+            (lh, None)
         } else {
             let galley = ui
                 .painter()
                 .layout(task.title.clone(), font(), colors.text, title_wrap_w);
-            title_h = galley.size().y.max(lh);
-            title_galley = Some(galley);
-        }
+            (galley.size().y.max(lh), Some(galley))
+        };
         let note_h = if editing_note {
             let buffer = state
                 .editor
