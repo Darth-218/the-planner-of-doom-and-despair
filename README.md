@@ -11,7 +11,7 @@ Prebuilt releases are published on the GitHub Releases page:
 Pick the package for your system:
 
 - **Windows:** download the `.exe` installer and run it.
-- **macOS:** download the `.dmg`, open it, and drag the app into Applications.
+- **macOS:** prebuilt builds are temporarily on hold; build from source below for now.
 - **Linux:** download the `.AppImage`, make it executable, and run it:
 
   ```bash

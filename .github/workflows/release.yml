@@ -23,9 +23,6 @@ jobs:
           - platform: windows
             os: windows-latest
             format: nsis
-          - platform: macos
-            os: macos-latest
-            format: dmg
     steps:
       - uses: actions/checkout@v4
 
