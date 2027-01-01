@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "The planner of doom and despair"
 license = "MIT"
-repository = "https://example.invalid/weekly-planner"
+repository = "https://github.com/Darth-218/the-planner-of-doom-and-despair"
 
 [dependencies]
 eframe = { version = "0.37", default-features = false, features = ["glow", "persistence", "default_fonts", "x11", "wayland", "clipboard", "accesskit"] }
