@@ -103,13 +103,13 @@ pub fn show_header(
         colors.text,
         colors.selected,
     );
-    state.settings_anchor = Some(settings.rect);
     if settings.clicked() {
-        let id = crate::ui::settings_popup_id();
-        if egui::Popup::is_id_open(ui.ctx(), id) {
-            egui::Popup::close_id(ui.ctx(), id);
-        } else {
-            egui::Popup::open_id(ui.ctx(), id);
+        state.settings_open = !state.settings_open;
+        if state.settings_open {
+            egui::Popup::close_all(ui.ctx());
+            if let Some(id) = ui.ctx().memory(|m| m.focused()) {
+                ui.ctx().memory_mut(|m| m.surrender_focus(id));
+            }
         }
     }
 

@@ -89,7 +89,7 @@ pub struct UiState {
     pub pending_focus: Option<Id>,
     pub pending_scroll_task: Option<(CellId, Uuid)>,
     pub pending_editor_scroll: bool,
-    pub settings_anchor: Option<Rect>,
+    pub settings_open: bool,
     pub calendar_anchor: Option<Rect>,
 }
 
@@ -291,8 +291,8 @@ pub fn editor_id(task_id: Uuid) -> Id {
     Id::unique(("planner_editor", task_id))
 }
 
-pub fn settings_popup_id() -> Id {
-    Id::unique("planner_settings_popup")
+pub fn settings_modal_id() -> Id {
+    Id::unique("planner_settings_modal")
 }
 
 pub fn calendar_popup_id() -> Id {
@@ -300,6 +300,9 @@ pub fn calendar_popup_id() -> Id {
 }
 
 pub fn handle_keys(ctx: &Context, state: &mut UiState, view: &View, events: &mut Vec<UiEvent>) {
+    if state.settings_open {
+        return;
+    }
     if let Some(id) = state.pending_focus.take() {
         ctx.memory_mut(|m| m.request_focus(id));
     }
