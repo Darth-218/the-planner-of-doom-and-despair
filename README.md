@@ -103,11 +103,11 @@ Open the calendar with the header button or **Ctrl/Cmd+G**. Hovering a day highl
 
 ### Settings
 
-The Settings popover includes:
+The Settings window includes:
 
 - Week start day
 - Input bar target
-- Theme
+- Theme (choose a built-in theme, or create and edit your own)
 - Data folder
 - Backup interval and number of backups to keep
 - Grid horizontal and vertical margins (0–80 px in 4 px steps)
@@ -144,7 +144,7 @@ Single-key shortcuts do nothing while a text field has focus.
 - The local app folder contains the lock file, `backups/`, `themes/`, and `logs/`.
 - Backups are created automatically according to **Back up every** and pruned to **Backups to keep**. Files are named `backups/data-YYYY-MM-DD-HHMMSS.json`.
 - To restore a backup, quit the app and copy the chosen backup over `data.json`.
-- Custom themes are TOML files in the local app folder's `themes/` directory. An `example.toml` is created on first run. Edit a file and refocus the window to reload it; a broken theme falls back to Default with a banner.
+- Custom themes are TOML files in the local app folder's `themes/` directory. Create or edit them from **Settings → Appearance → New theme… / Edit theme…**; the file is saved in that folder like any hand-written theme. An `example.toml` is created on first run. You can also edit a `.toml` file by hand and refocus the window to reload it; a broken theme falls back to Default with a banner.
 - If saving is paused because the open file became unreadable or was written by a newer version, the app keeps your changes in memory. On quit while paused, unsaved work is written to `backups/unsaved-<timestamp>.json` with its path shown.
 - Only one copy of the app can use the data at a time on the same computer.
 

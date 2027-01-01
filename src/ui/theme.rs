@@ -53,6 +53,35 @@ impl ThemeColors {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ThemeBase {
+    Light,
+    Dark,
+}
+
+impl ThemeBase {
+    pub fn label(self) -> &'static str {
+        match self {
+            ThemeBase::Light => "Light",
+            ThemeBase::Dark => "Dark",
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ThemeBase::Light => "light",
+            ThemeBase::Dark => "dark",
+        }
+    }
+
+    pub fn colors(self) -> ThemeColors {
+        match self {
+            ThemeBase::Light => ThemeColors::light(),
+            ThemeBase::Dark => ThemeColors::dark(),
+        }
+    }
+}
+
 pub struct LoadedTheme {
     pub colors: ThemeColors,
     pub error: Option<String>,
@@ -147,6 +176,70 @@ pub fn resolve_theme(choice: &ThemeChoice, themes_dir: &Path, system_dark: bool)
             }
         }
     }
+}
+
+pub fn hex_color(color: Color32) -> String {
+    format!("#{:02X}{:02X}{:02X}", color.r(), color.g(), color.b())
+}
+
+pub fn theme_file_name(name: &str) -> Result<String, String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Err("Give your theme a name first.".to_owned());
+    }
+    let stem = trimmed.strip_suffix(".toml").unwrap_or(trimmed);
+    let mut slug = String::new();
+    let mut pending_dash = false;
+    for ch in stem.chars() {
+        if ch.is_alphanumeric() {
+            if pending_dash && !slug.is_empty() {
+                slug.push('-');
+            }
+            pending_dash = false;
+            slug.extend(ch.to_lowercase());
+        } else {
+            pending_dash = true;
+        }
+    }
+    if slug.is_empty() {
+        return Err("Theme name needs at least one letter or number.".to_owned());
+    }
+    const MAX_CHARS: usize = 48;
+    if slug.chars().count() > MAX_CHARS {
+        slug = slug.chars().take(MAX_CHARS).collect();
+        while slug.ends_with('-') {
+            slug.pop();
+        }
+    }
+    Ok(format!("{slug}.toml"))
+}
+
+pub fn serialize_custom_theme(base: ThemeBase, colors: &ThemeColors) -> String {
+    format!(
+        "base = \"{}\"\n\n[colors]\nbackground = \"{}\"\nline = \"{}\"\ntext = \"{}\"\nmuted = \"{}\"\ntoday = \"{}\"\nselected = \"{}\"\nnotice = \"{}\"\ndanger = \"{}\"\n",
+        base.as_str(),
+        hex_color(colors.background),
+        hex_color(colors.line),
+        hex_color(colors.text),
+        hex_color(colors.muted),
+        hex_color(colors.today),
+        hex_color(colors.selected),
+        hex_color(colors.notice),
+        hex_color(colors.danger),
+    )
+}
+
+pub fn save_theme_file(
+    themes_dir: &Path,
+    file_name: &str,
+    base: ThemeBase,
+    colors: &ThemeColors,
+) -> std::io::Result<()> {
+    fs::create_dir_all(themes_dir)?;
+    fs::write(
+        themes_dir.join(file_name),
+        serialize_custom_theme(base, colors),
+    )
 }
 
 pub fn ensure_example_theme(themes_dir: &Path) -> std::io::Result<()> {
@@ -282,6 +375,33 @@ unknown = "ignored"
         .unwrap();
         assert_eq!(colors.text, Color32::from_rgb(0xFF, 0xB0, 0x00));
         assert_eq!(colors.background, ThemeColors::dark().background);
+    }
+
+    #[test]
+    fn creates_safe_theme_file_names() {
+        assert_eq!(theme_file_name("Ocean Blue").unwrap(), "ocean-blue.toml");
+        assert_eq!(theme_file_name("  My_Theme! ").unwrap(), "my-theme.toml");
+        assert_eq!(theme_file_name("ocean.toml").unwrap(), "ocean.toml");
+        assert_eq!(theme_file_name("../evil").unwrap(), "evil.toml");
+        assert_eq!(theme_file_name("a---b").unwrap(), "a-b.toml");
+        assert!(theme_file_name("   ").is_err());
+        assert!(theme_file_name("!!!").is_err());
+    }
+
+    #[test]
+    fn serializes_custom_themes_that_parse_back() {
+        let colors = ThemeColors {
+            background: Color32::from_rgb(1, 2, 3),
+            line: Color32::from_rgb(4, 5, 6),
+            text: Color32::from_rgb(7, 8, 9),
+            muted: Color32::from_rgb(10, 11, 12),
+            today: Color32::from_rgb(13, 14, 15),
+            selected: Color32::from_rgb(16, 17, 18),
+            notice: Color32::from_rgb(19, 20, 21),
+            danger: Color32::from_rgb(22, 23, 24),
+        };
+        let text = serialize_custom_theme(ThemeBase::Dark, &colors);
+        assert_eq!(parse_custom_theme(&text).unwrap(), colors);
     }
 
     #[test]

@@ -6,6 +6,7 @@ pub mod header;
 pub mod input_bar;
 pub mod settings;
 pub mod theme;
+pub mod theme_editor;
 
 use std::collections::HashMap;
 use std::hash::Hash;
@@ -90,6 +91,7 @@ pub struct UiState {
     pub pending_scroll_task: Option<(CellId, Uuid)>,
     pub pending_editor_scroll: bool,
     pub settings_open: bool,
+    pub theme_editor: Option<theme_editor::ThemeEditorState>,
     pub calendar_anchor: Option<Rect>,
 }
 
@@ -295,12 +297,16 @@ pub fn settings_modal_id() -> Id {
     Id::unique("planner_settings_modal")
 }
 
+pub fn theme_editor_modal_id() -> Id {
+    Id::unique("planner_theme_editor_modal")
+}
+
 pub fn calendar_popup_id() -> Id {
     Id::unique("planner_calendar_popup")
 }
 
 pub fn handle_keys(ctx: &Context, state: &mut UiState, view: &View, events: &mut Vec<UiEvent>) {
-    if state.settings_open {
+    if state.settings_open || state.theme_editor.is_some() {
         return;
     }
     if let Some(id) = state.pending_focus.take() {
@@ -675,6 +681,7 @@ pub fn run_ui(ui: &mut Ui, state: &mut UiState, view: &View, events: &mut Vec<Ui
     grid::show_grid(ui, grid_rect, state, view, events);
     calendar::show_calendar(ui, state, view, events);
     settings::show_settings(ui, state, view, events);
+    theme_editor::show_theme_editor(ui, state, view, events);
 }
 
 pub fn show_modal(ui: &mut Ui, view: &View, state: &mut UiState, events: &mut Vec<UiEvent>) {

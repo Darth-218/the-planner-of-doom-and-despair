@@ -9,13 +9,14 @@ use crate::settings::{
     BackupInterval, GRID_MARGIN_STEP, InputTarget, MAX_GRID_MARGIN, MIN_GRID_MARGIN, ThemeChoice,
 };
 use crate::ui::theme::{ThemeColors, list_theme_files};
+use crate::ui::theme_editor::ThemeEditorState;
 use crate::ui::{UiEvent, UiState, View};
 
-fn body_font() -> FontId {
+pub(crate) fn body_font() -> FontId {
     FontId::new(14.0, FontFamily::Monospace)
 }
 
-fn small_font() -> FontId {
+pub(crate) fn small_font() -> FontId {
     FontId::new(12.0, FontFamily::Monospace)
 }
 
@@ -23,11 +24,11 @@ fn section_font() -> FontId {
     FontId::new(15.0, FontFamily::Monospace)
 }
 
-fn title_font() -> FontId {
+pub(crate) fn title_font() -> FontId {
     FontId::new(22.0, FontFamily::Monospace)
 }
 
-fn mix(a: Color32, b: Color32, amount: f32) -> Color32 {
+pub(crate) fn mix(a: Color32, b: Color32, amount: f32) -> Color32 {
     let amount = amount.clamp(0.0, 1.0);
     let blend = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * amount).round() as u8;
     Color32::from_rgb(
@@ -37,15 +38,15 @@ fn mix(a: Color32, b: Color32, amount: f32) -> Color32 {
     )
 }
 
-fn field_label(ui: &mut Ui, text: &str, colors: ThemeColors) {
+pub(crate) fn field_label(ui: &mut Ui, text: &str, colors: ThemeColors) {
     ui.label(RichText::new(text).font(body_font()).color(colors.text));
 }
 
-fn helper_text(ui: &mut Ui, text: &str, colors: ThemeColors) {
+pub(crate) fn helper_text(ui: &mut Ui, text: &str, colors: ThemeColors) {
     ui.add(Label::new(RichText::new(text).font(small_font()).color(colors.muted)).wrap());
 }
 
-fn pill(ui: &mut Ui, label: &str, selected: bool, colors: ThemeColors) -> Response {
+pub(crate) fn pill(ui: &mut Ui, label: &str, selected: bool, colors: ThemeColors) -> Response {
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), body_font(), colors.text);
@@ -80,7 +81,12 @@ fn pill(ui: &mut Ui, label: &str, selected: bool, colors: ThemeColors) -> Respon
     response
 }
 
-fn action_button(ui: &mut Ui, label: &str, primary: bool, colors: ThemeColors) -> Response {
+pub(crate) fn action_button(
+    ui: &mut Ui,
+    label: &str,
+    primary: bool,
+    colors: ThemeColors,
+) -> Response {
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), body_font(), colors.text);
@@ -159,7 +165,7 @@ fn step_button(ui: &mut Ui, label: &str, enabled: bool, colors: ThemeColors) -> 
     response
 }
 
-fn card(ui: &mut Ui, title: &str, colors: ThemeColors, contents: impl FnOnce(&mut Ui)) {
+pub(crate) fn card(ui: &mut Ui, title: &str, colors: ThemeColors, contents: impl FnOnce(&mut Ui)) {
     let fill = mix(colors.background, colors.line, 0.22);
     Frame::NONE
         .fill(fill)
@@ -175,7 +181,7 @@ fn card(ui: &mut Ui, title: &str, colors: ThemeColors, contents: impl FnOnce(&mu
         });
 }
 
-fn divider(ui: &mut Ui, colors: ThemeColors) {
+pub(crate) fn divider(ui: &mut Ui, colors: ThemeColors) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), Sense::hover());
     ui.painter().rect_filled(rect, 0.0, colors.line);
 }
@@ -223,7 +229,7 @@ pub fn show_settings(
     view: &View,
     events: &mut Vec<UiEvent>,
 ) {
-    if !state.settings_open {
+    if !state.settings_open || state.theme_editor.is_some() {
         return;
     }
     let colors = view.colors;
@@ -317,7 +323,7 @@ pub fn show_settings(
                                 field_label(ui, "Theme", colors);
                                 helper_text(
                                     ui,
-                                    "System follows your computer's light or dark mode. Custom themes are .toml files in your themes folder.",
+                                    "System follows your computer's light or dark mode. Custom themes are saved as editable .toml files in your themes folder.",
                                     colors,
                                 );
                                 ui.scope(|ui| {
@@ -342,6 +348,21 @@ pub fn show_settings(
                                             }
                                         }
                                     });
+                                });
+                                ui.add_space(4.0);
+                                ui.horizontal(|ui| {
+                                    if action_button(ui, "New theme…", false, colors).clicked() {
+                                        state.theme_editor =
+                                            Some(ThemeEditorState::new(view.colors));
+                                    }
+                                    if let ThemeChoice::Custom(file_name) = &view.settings.theme
+                                        && action_button(ui, "Edit theme…", false, colors).clicked()
+                                    {
+                                        state.theme_editor = Some(ThemeEditorState::edit(
+                                            file_name,
+                                            view.colors,
+                                        ));
+                                    }
                                 });
                             });
                         });
