@@ -45,6 +45,15 @@ On NixOS, a development shell with the needed libraries is included:
 nix-shell --run 'cargo run --release'
 ```
 
+To cross-compile a standalone Windows executable from Linux/NixOS, use the GNU target (the MSVC target cannot be cross-linked from Linux):
+
+```bash
+nix-shell --run 'rustup default stable && rustup target add x86_64-pc-windows-gnu'
+nix-shell --run 'cargo build --release --target x86_64-pc-windows-gnu'
+```
+
+The result is `target/x86_64-pc-windows-gnu/release/weekly-planner.exe`. The release workflow builds the Windows installer natively on Windows.
+
 Useful checks:
 
 ```bash
